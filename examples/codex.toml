@@ -1,0 +1,4 @@
+[mcp_servers.era]
+command = "node"
+args = ["D:/Tools/era-mcp/dist/mcp/server.js", "--root", "D:/Games/EraTW"]
+tool_timeout_sec = 360

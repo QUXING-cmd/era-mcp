@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tgz
+*.zip
+.env*
+.era-mcp*/
+*.log
+*.bak
+.vscode/
+.DS_Store

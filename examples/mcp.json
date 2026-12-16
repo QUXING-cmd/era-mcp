@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "era": {
+      "command": "node",
+      "args": ["D:/Tools/era-mcp/dist/mcp/server.js", "--root", "D:/Games/EraTW"]
+    }
+  }
+}

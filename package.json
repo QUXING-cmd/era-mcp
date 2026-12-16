@@ -1,0 +1,30 @@
+{
+  "name": "era-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local stdio MCP tools for EraTW and Emuera",
+  "type": "module",
+  "license": "SEE LICENSE IN NOTICE.md",
+  "repository": "github:QUXING-cmd/era-mcp",
+  "bin": {
+    "era-mcp": "dist/mcp/server.js"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/mcp/server.js",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "diff": "8.0.4",
+    "iconv-lite": "0.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "~5.9.3"
+  }
+}
