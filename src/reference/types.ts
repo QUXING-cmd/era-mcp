@@ -5,7 +5,7 @@
  * `docs/Reference/*.zh.md`（API 指令）、`docs/Emuera/*.zh.md`（语法/规格）、
  * `docs/tutorial/*.zh.md`（教程），由 `scripts/build-reference.ts` 离线抓取并生成
  * `src/reference/data/*.ts`。该数据沿用上游 **CC BY-NC 4.0**，
- * 与本仓库代码的 Apache-2.0 **分开管理**（见 NOTICE）。
+ * Era MCP 修改了本注释以明确授权范围。数据与代码的许可分开管理，见根目录 NOTICE.md。
  *
  * ⚠ 不变量：`id` **永不**拼进 URL 或文件名（规格页切段后会含 `#` 与 `/`）。
  * 需要取上游页面时一律用 `sourcePath`，见 `online.ts` 的 `referencePageUrl`。

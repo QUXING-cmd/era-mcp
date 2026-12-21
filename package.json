@@ -1,10 +1,10 @@
 {
   "name": "era-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Local stdio MCP tools for EraTW and Emuera",
   "type": "module",
-  "license": "SEE LICENSE IN NOTICE.md",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": "github:QUXING-cmd/era-mcp",
   "bin": {
     "era-mcp": "dist/mcp/server.js"
