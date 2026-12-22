@@ -1,6 +1,6 @@
 {
   "name": "era-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Local stdio MCP tools for EraTW and Emuera",
   "type": "module",

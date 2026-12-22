@@ -1,4 +1,4 @@
-// Adapted from era-harness for standalone ESM, without VS Code's GUI registry.
+// Adapted from era-harness for standalone ESM. Exclude partial diagnostics from baselines.
 import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process"
 import fs from "node:fs/promises"
 import path from "node:path"
@@ -577,7 +577,7 @@ export async function runCliDebugParse(options: {
 		[options.targetPath],
 		options.spawnFn,
 		HANDSHAKE_TIMEOUT_MS,
-		(line) => sink.addLine(line),
+		(text) => { for (const line of text.split(/\r?\n/)) sink.addLine(line) },
 	)
 
 	let completionSeen = false
@@ -586,6 +586,7 @@ export async function runCliDebugParse(options: {
 		const deadline = startedAt + timeoutMs
 		while (Date.now() < deadline) {
 			if (session.isExited()) {
+				completionSeen = session.hasCompletionMark()
 				endedBy = "cleanly"
 				break
 			}
@@ -642,8 +643,10 @@ export async function runCliDebugParse(options: {
 
 	let baseline: BaselineComparison | undefined
 	if (options.baseline && options.baseline.mode !== "off") {
-		if (!completionSeen) {
-			// 解析没跑完（超时/崩溃/被中止）：残缺结果既不能当基线也不能判新增——
+		const partial = (selection.kind === "analysis-log" && (selection.diagnostics.total > 0 || (!analysisLog?.stale && analysisLog?.truncated))) ||
+			(selection.kind === "console-log" && consoleLog?.truncated)
+		if (!completionSeen || endedBy === "killed" || session.getExitCode() !== 0 || partial) {
+			// 解析没跑完或只取得部分日志：残缺结果既不能当基线也不能判新增——
 			// 记进去会让之后每次完整运行都误报「新增」，record 还会把好基线冲掉（#317）
 			baseline = skippedBaseline("incomplete", selection.diagnostics)
 		} else if (!options.baseline.dir) {

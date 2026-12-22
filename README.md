@@ -6,9 +6,9 @@
 
 > “找到 `@EVENTFIRST` 的定义和调用，看看它会改哪些变量。先给我看差异，保留原文件的编码和换行。”
 
-Era MCP 可以查找函数、读日文脚本、检索指令手册、分析报错，再把拟议修改做成可审阅的差异。默认提供 **13 个只读工具**。开启写入和引擎验证后共有 **16 个**。
+Era MCP 可以查找函数、读日文脚本、检索指令手册、分析报错，再把拟议修改做成可审阅的差异。**v0.2.0** 默认提供 **18 个只读工具**。开启写入和引擎验证后共有 **21 个**。
 
-[快速接入](#快速接入) · [工具清单](#工具清单) · [写入与回退](#写入与回退) · [实机验证](#实机验证) · [来源与许可](#来源与许可)
+[快速接入](#快速接入) · [工具清单](#工具清单) · [修改前先查影响](#修改前先查影响) · [写入与回退](#写入与回退) · [实机验证](#实机验证) · [来源与许可](#来源与许可)
 
 ## 快速接入
 
@@ -61,8 +61,13 @@ tool_timeout_sec = 360
 | --- | --- | --- |
 | 了解工程 | `profile_project` | 统计 ERB / CSV、角色、口上、变量、配置和编码样本。优先支持标准 EraTW 目录 |
 | 读取脚本 | `read_erb_file` · `read_lines` | 自动识别 UTF-8、CP932、带 BOM 的 UTF-16/32。前者最多读 256 KiB，后者从指定行读最多 500 行 |
+| 建立索引 | `era_index` | 查看解析、复用、移除、跳过和动态调用统计，支持强制重建 |
+| 查调用树 | `era_call_tree` | 按完整函数名查双向调用、定义位置与递归路径 |
+| 追踪变量 | `era_variable` | 按完整变量名查声明、读写、所在函数与行号，名称不含下标 |
+| 评估影响 | `era_impact` | 查可能受影响的文件和上游函数，提示存档风险 |
 | 查函数 | `era_symbols` | 默认扫描 ERB 目录，以名字片段查找定义和静态调用，返回路径和行号 |
 | 检查结构 | `check_erb` | 报告逻辑行问题、预处理状态、括号和控制块数量差。支持指定宏名数组 `macros` |
+| 比较日志 | `compare_logs` | 传入 `before` 和 `after` 两份中文 Emuera 日志的相对路径，各最多 8 MiB，单列致命错误 |
 | 读日志 | `parse_emuera_log` | 从日志开头读取最多 256 KiB，提取分类、位置和致命错误。注意截断标记 |
 | 查手册 | `search_reference` · `lookup_reference` | 离线快照含 404 条、725 个名字。可查 `PRINTFORMS` 或 `#LOCALSIZE` |
 | 查经验 | `search_knowledge` · `lookup_knowledge` | 编码、口上结构、存档迁移、版本合并等 |
@@ -72,6 +77,23 @@ tool_timeout_sec = 360
 | 验证 | `era_verify` | 需显式指定 `--engine` |
 
 指令查询默认不用网络。如需联网更新单页，在服务环境中设置 `ERA_HARNESS_REFERENCE_ONLINE=auto`。此时可能访问上游文档站，单次请求仍可传 `online: false`。
+
+## 修改前先查影响
+
+以带海克斯补丁的工程为例，可以直接对助手说 **“如果把默认间隔从一个月改成三个月，哪些函数会受影响？旧存档会跟着变吗？先找证据，暂时别改。”** 其他工程可以换成自己的变量或函数名。
+
+| 步骤 | 工具和参数 | 重点看什么 |
+| --- | --- | --- |
+| 查变量 | `era_variable` `{"name":"HEXTECH_DEFAULT_INTERVAL"}` | 常量的声明和读取位置。按逻辑行统计，同一行先读后写记为 `readWrite`。下一页把 `nextOffset` 传给 `offset` |
+| 查影响 | `era_impact` `{"kind":"variable","name":"HEXTECH_DEFAULT_INTERVAL"}` | 赋值目标 `HEXTECH_INTERVAL_MONTHS` 有 `SAVEDATA` 声明，旧档可能保留原值 |
+| 查调用 | `era_call_tree` `{"name":"HEXTECH_MONTH_CHECK","depth":1}` | 上游 `CHANGE_MONTH` 和下游 `HEXTECH_OFFER`。用 `read_lines` 核对初始化和赋值条件 |
+| 查函数 | `era_impact` `{"kind":"function","name":"HEXTECH_MONTH_CHECK"}` | 查谁调用它，以及函数体内直接写入哪些显式声明的存档变量 |
+
+这四个查询和 `era_symbols` 自动刷新索引。默认扫描 `ERB`，支持 `directory` 和 `macros`。首次解析后按文件标识、大小和时间戳复用结果。只在内存中保留最近一组目录和宏，重启服务会重新建立。如果外部工具保留了文件元数据，可用 `era_index` 传入 `{"rebuild":true}` 强制重建。
+
+- `direction` 支持 `callers`、`callees` 和默认的 `both`。调用树和影响分析的 `depth` 默认 3，范围 1 至 10。查询的 `limit` 默认 50，最多 500，调用树按方向分别限制调用点数。每个节点最多展示 5 处定义。
+- `depthLimited` 表示还有更深层，`truncated` 表示结果或扫描被截断。调用树只展开静态 CALL、JUMP 及其常见变体。动态目标会标记 `dynamic`，无法据此穷举上游。表达式里的函数调用、引擎触发的事件、同名局部变量、复杂下标和间接赋值需人工核对。
+- 存档提示只检查索引目录内显式声明的 `SAVEDATA` 和直接赋值，不读取存档。没有提示也请检查迁移逻辑。
 
 ## 写入与回退
 
@@ -100,9 +122,17 @@ tool_timeout_sec = 360
 
 默认等待 120 秒，可用 `timeoutSeconds` 指定 10 至 300 秒。客户端超时应留出握手和退出时间。自动测试使用模拟 CliDebug 进程。
 
+### 只看诊断变化
+
+修改前用 `era_verify` 执行 `{"mode":"parse","target":"ERB","baseline":"record"}`，修改后用相同目标和 `"baseline":"auto"` 再解析一次。引擎仍会解析整个目标。`baseline.mode` 为 `compare` 时，查看 `newCount`、`removedCount`、`unchangedCount` 和新增样例 `newSamples`。比较按类别、级别、路径和消息统计次数，忽略单纯的行号变化。
+
+- 默认 `off`。`record` 覆盖基线，`auto` 遇到缺失或损坏的基线会记录当前结果。`mode: record` 表示刚建立基线，尚无差异可比。`boot` 不支持基线。
+- 基线保存在用户主目录的 `.era-mcp/baselines/`，按工程路径、引擎文件名和目标区分，含路径和诊断文本。解析中断、只取得带警告的 Analysis.log 尾部或采用已截断的控制台日志时跳过对比。遇到 `skipped` 或 `failed` 请检查解析结果和错误信息。
+- 已有两份日志时，可直接调用 `compare_logs` 并传入 `{"before":"old.log","after":"new.log"}`。它只比较文件中可识别的警告，无法判断日志是否完整。检查 `fatal` 并确认两次运行使用了同一解析目标。
+
 ## 局限与测试
 
-- 按行读取、检查和编辑的单文件上限为 8 MiB。符号扫描跳过超限或解码失败的文件，查看 `skipped` 与 `truncated`。
+- 按行读取、检查和编辑的单文件上限为 8 MiB。索引最多扫描 50,000 个脚本、累计 512 MiB，忽略隐藏文件名、备份目录和链接，跳过超限或解码失败的文件。查看 `skipped` 与 `truncated`。
 - 静态分析可能漏掉动态调用、重命名和未传入的宏。结构计数相抵也可能隐藏顺序错误。
 - 运行 `npm test` 会重新构建并通过 stdio 客户端测试。测试使用临时工程，无需个人存档或游戏文件。
 

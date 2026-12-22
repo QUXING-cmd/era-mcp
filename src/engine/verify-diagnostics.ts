@@ -1,4 +1,4 @@
-// Adapted from era-harness for standalone ESM, without VS Code's GUI registry.
+// Adapted from era-harness for standalone ESM. Flag undecodable console diagnostics.
 import fs from "node:fs/promises"
 import path from "node:path"
 import { readTextFile } from "../encoding/encoding.js"
@@ -162,7 +162,7 @@ export interface ConsoleLogDiagnostics {
 	mtimeMs: number
 	/** mtime 早于本次启动 = 上一次运行留下的旧转储 */
 	stale: boolean
-	/** 超过 maxBytes 只读了前缀 */
+	/** 超过 maxBytes 只读了前缀，或解码存在损失 */
 	truncated: boolean
 	diagnostics: AggregatedDiagnostics
 }
@@ -213,7 +213,7 @@ export async function collectConsoleLogDiagnostics(options: {
 		path: options.consoleLogPath,
 		mtimeMs,
 		stale: false,
-		truncated: read.truncated,
+		truncated: read.truncated || read.lossy,
 		diagnostics: sink.snapshot(),
 	}
 }

@@ -47,7 +47,7 @@ import {
   searchSettings,
 } from '../settings/index.js';
 
-const server = new McpServer({ name: 'era-mcp', version: '0.1.1' });
+const server = new McpServer({ name: 'era-mcp', version: '0.2.0' });
 
 
 const knowledgeCatalogLine = KNOWLEDGE_ENTRIES.map((entry) => entry.title.split('（')[0]).join('、');
